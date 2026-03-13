@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MakerWorld Tracker - TeraE</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.3rem;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .models-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .models-table th,
+        .models-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .models-table th {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+        
+        .models-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .model-name {
+            font-weight: 500;
+            color: #667eea;
+        }
+        
+        .model-name a {
+            color: inherit;
+            text-decoration: none;
+        }
+        
+        .model-name a:hover {
+            text-decoration: underline;
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .badge-likes {
+            background: #fee;
+            color: #e74c3c;
+        }
+        
+        .badge-bookmarks {
+            background: #eef;
+            color: #3498db;
+        }
+        
+        .badge-downloads {
+            background: #efe;
+            color: #27ae60;
+        }
+        
+        .badge-prints {
+            background: #fef;
+            color: #9b59b6;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .last-updated {
+            text-align: center;
+            color: rgba(255,255,255,0.7);
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .demo-notice {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .models-table {
+                font-size: 0.85rem;
+            }
+            
+            .models-table th,
+            .models-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 MakerWorld Tracker</h1>
+            <p>作者: <strong>TeraE</strong> 的数据统计面板</p>
+        </header>
+        
+        <div class="demo-notice">
+            📊 当前显示演示数据 | 最后更新: 2026-03-13
+        </div>
+        
+        <div id="content">
+            <!-- 统计卡片 -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-value">9</div>
+                    <div class="stat-label">模型数量</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">👍</div>
+                    <div class="stat-value">11.2K</div>
+                    <div class="stat-label">总点赞</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔖</div>
+                    <div class="stat-value">7.9K</div>
+                    <div class="stat-label">总收藏</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⬇️</div>
+                    <div class="stat-value">30.1K</div>
+                    <div class="stat-label">总下载</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🖨️</div>
+                    <div class="stat-value">1.3K</div>
+                    <div class="stat-label">总打印</div>
+                </div>
+            </div>
+            
+            <!-- 分类图表 -->
+            <div class="card">
+                <h2>📊 热门模型数据对比</h2>
+                <div class="chart-container">
+                    <canvas id="modelsChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- 模型排行 -->
+            <div class="card">
+                <h2>🏆 热门模型排行</h2>
+                <div style="overflow-x: auto;">
+                    <table class="models-table">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>模型名称</th>
+                                <th>👍 点赞</th>
+                                <th>🔖 收藏</th>
+                                <th>⬇️ 下载</th>
+                                <th>🖨️ 打印</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td class="model-name">手机支架</td>
+                                <td><span class="badge badge-likes">👍 3.4K</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 2.1K</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 8.5K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 410</span></td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td class="model-name">植物花盆</td>
+                                <td><span class="badge badge-likes">👍 2.1K</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 1.5K</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 5.6K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 229</span></td>
+                            </tr>
+                            <tr>
+                                <td>3</td>
+                                <td class="model-name">机械键盘键帽套装</td>
+                                <td><span class="badge badge-likes">👍 1.2K</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 918</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 3.1K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 158</span></td>
+                            </tr>
+                            <tr>
+                                <td>4</td>
+                                <td class="model-name">数据线固定夹</td>
+                                <td><span class="badge badge-likes">👍 1.2K</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 911</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 3.5K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 139</span></td>
+                            </tr>
+                            <tr>
+                                <td>5</td>
+                                <td class="model-name">耳机收纳盒</td>
+                                <td><span class="badge badge-likes">👍 890</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 659</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 2.2K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 84</span></td>
+                            </tr>
+                            <tr>
+                                <td>6</td>
+                                <td class="model-name">USB 线收纳器</td>
+                                <td><span class="badge badge-likes">👍 744</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 532</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 2.4K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 91</span></td>
+                            </tr>
+                            <tr>
+                                <td>7</td>
+                                <td class="model-name">鼠标垫支架</td>
+                                <td><span class="badge badge-likes">👍 665</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 510</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 1.9K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 80</span></td>
+                            </tr>
+                            <tr>
+                                <td>8</td>
+                                <td class="model-name">桌面笔筒</td>
+                                <td><span class="badge badge-likes">👍 610</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 431</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 1.8K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 61</span></td>
+                            </tr>
+                            <tr>
+                                <td>9</td>
+                                <td class="model-name">门把手保护套</td>
+                                <td><span class="badge badge-likes">👍 413</span></td>
+                                <td><span class="badge badge-bookmarks">🔖 321</span></td>
+                                <td><span class="badge badge-downloads">⬇️ 1.2K</span></td>
+                                <td><span class="badge badge-prints">🖨️ 42</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="last-updated">
+            最后更新: 2026-03-13 17:20:27 | Made with ❤️ by MakerWorld Tracker
+        </div>
+    </div>
+    
+    <script>
+        // 模型数据
+        const modelsData = [
+            { name: '手机支架', likes: 3400, bookmarks: 2100, downloads: 8500, prints: 410 },
+            { name: '植物花盆', likes: 2100, bookmarks: 1500, downloads: 5600, prints: 229 },
+            { name: '机械键盘键帽套装', likes: 1233, bookmarks: 918, downloads: 3143, prints: 158 },
+            { name: '数据线固定夹', likes: 1250, bookmarks: 911, downloads: 3501, prints: 139 },
+            { name: '耳机收纳盒', likes: 890, bookmarks: 659, downloads: 2189, prints: 84 },
+            { name: 'USB 线收纳器', likes: 744, bookmarks: 532, downloads: 2374, prints: 91 },
+            { name: '鼠标垫支架', likes: 665, bookmarks: 510, downloads: 1851, prints: 80 },
+            { name: '桌面笔筒', likes: 610, bookmarks: 431, downloads: 1789, prints: 61 },
+            { name: '门把手保护套', likes: 413, bookmarks: 321, downloads: 1182, prints: 42 }
+        ];
+        
+        // 渲染图表
+        const ctx = document.getElementById('modelsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: modelsData.map(m => m.name.length > 8 ? m.name.slice(0, 8) + '...' : m.name),
+                datasets: [
+                    {
+                        label: '点赞',
+                        data: modelsData.map(m => m.likes),
+                        backgroundColor: '#e74c3c'
+                    },
+                    {
+                        label: '收藏',
+                        data: modelsData.map(m => m.bookmarks),
+                        backgroundColor: '#3498db'
+                    },
+                    {
+                        label: '下载',
+                        data: modelsData.map(m => m.downloads),
+                        backgroundColor: '#27ae60'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            maxRotation: 45
+                        }
+                    },
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
